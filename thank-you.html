@@ -128,6 +128,17 @@
       letter-spacing: .06em; text-transform: uppercase; color: var(--plum);
       margin: 0 0 8px;
     }
+    /* Photo-missing notice. Sits between the lead and the recap, so it reuses the
+       recap's pull-up margin; cream with a solid pink edge so it reads as the one
+       thing on the page the customer still has to do. */
+    .ty-photo-note {
+      max-width: 680px; margin: -14px auto 34px; padding: 14px 20px;
+      background: var(--cream-soft); border: 2px solid var(--pink-baby); border-radius: 16px;
+      font-size: 14.5px; line-height: 1.55; color: var(--plum-soft); text-align: left;
+      overflow-wrap: anywhere;
+    }
+    .ty-photo-note strong { color: var(--plum); font-weight: 800; }
+    .ty-photo-note .ty-fallback-actions { justify-content: flex-start; }
     .ty-recap dl { display: grid; grid-template-columns: auto 1fr; gap: 4px 14px; margin: 0; }
     .ty-recap dt { font-weight: 700; color: var(--plum); }
     .ty-recap dd { margin: 0; }
@@ -208,6 +219,10 @@
       <h1>Thank you — your inquiry's <span class="script-accent">in.</span></h1>
       <p class="ty-lead">We've got your event details<span id="ty-photos"> and inspiration photos</span>. We'll look everything over and come back to you with ideas and a quote shaped around your day.</p>
 
+      <!-- Shown only when fewer photos were sent than attached: the form skips a photo
+           the browser cannot open so the inquiry still goes through. -->
+      <p id="ty-photo-note" class="ty-photo-note" hidden></p>
+
       <!-- Echo of what they sent. Read from sessionStorage (written by the form page),
            never the URL: keeps it out of referrers, history and shared screens. Cleared
            on read, so a refresh shows nothing. Deliberately date / event type / services
@@ -218,7 +233,7 @@
         <div class="ty-step">
           <span class="ty-num">1</span>
           <h2>We review your event</h2>
-          <p>Your date, theme, services and the photos you sent.</p>
+          <p id="ty-step1">Your date, theme, services and the photos you sent.</p>
         </div>
         <div class="ty-step">
           <span class="ty-num">2</span>
@@ -297,9 +312,19 @@
         t.setAttribute('aria-expanded', open ? 'true' : 'false');
       });
       var yr = document.getElementById('yr'); if (yr) yr.textContent = new Date().getFullYear();
-      // Only keep the "and inspiration photos" phrase if at least one photo was submitted.
-      var photos = parseInt((new URLSearchParams(location.search)).get('photos'), 10) || 0;
-      if (photos < 1) { var ph = document.getElementById('ty-photos'); if (ph) ph.parentNode.removeChild(ph); }
+      // ?photos= is how many photos the form actually sent. The lead and step 1 only
+      // mention photos if at least one arrived, in the singular when it was one.
+      var photosParam = (new URLSearchParams(location.search)).get('photos') || '';
+      var photosKnown = /^\d+$/.test(photosParam);
+      var photos = parseInt(photosParam, 10) || 0;
+      var ph = document.getElementById('ty-photos'), s1 = document.getElementById('ty-step1');
+      if (photos < 1) {
+        if (ph) ph.parentNode.removeChild(ph);
+        if (s1) s1.textContent = 'Your date, theme and services.';
+      } else if (photos === 1) {
+        if (ph) ph.textContent = ' and inspiration photo';
+        if (s1) s1.textContent = 'Your date, theme, services and the photo you sent.';
+      }
 
       // Echo back what they sent. The form page stashes it on submit; we render it
       // once and clear, so a refresh or a later visit shows nothing stale. Every
@@ -321,6 +346,31 @@
           }
           if (d.category) rows.push(['Event type', d.category]);
           if (d.services && d.services.length) rows.push([d.services.length > 1 ? 'Services' : 'Service', d.services.join(', ')]);
+
+          // Attached (from the stash) minus sent (?photos=) = photos the browser could
+          // not open. Names are listed only when some photos did arrive (otherwise
+          // "your photos" already says which), when there are four or fewer, and when
+          // the form page's own count of broken previews agrees with that number;
+          // otherwise the count alone is safer. Email sits beside text because a
+          // text link does nothing on most desktops, where this mostly happens.
+          var missing = photosKnown ? (parseInt(d.photos, 10) || 0) - photos : 0;
+          if (missing > 0) {
+            var one = missing === 1, it = one ? 'it' : 'them';
+            var words = ['', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve'];
+            var subject = photos === 0 ? (one ? 'Your photo' : 'Your photos')
+              : (words[missing] || missing) + ' of your photos';
+            var names = (photos > 0 && missing <= 4 && d.unreadable && d.unreadable.length === missing) ? d.unreadable.map(esc) : null;
+            var list = names ? (names.length > 1 ? names.slice(0, -1).join(', ') + ' and ' + names[names.length - 1] : names[0]) : '';
+            var note = document.getElementById('ty-photo-note');
+            note.innerHTML = '<strong>' + subject + ' didn\'t come through.</strong> ' +
+              (names ? list : (one ? 'It' : 'They')) + ' couldn\'t be opened. ' +
+              'Text or email ' + it + ' to us with your name so we can see ' + it + '.' +
+              '<span class="ty-fallback-actions">' +
+              '<a class="ty-fallback-btn" href="sms:+12042234866">Text (204) 223-4866</a>' +
+              '<a class="ty-fallback-btn" href="mailto:inflatabledecorationswpg@gmail.com?subject=Photo%20for%20my%20inquiry">Email us</a>' +
+              '</span>';
+            note.hidden = false;
+          }
           if (rows.length) {
             var box = document.getElementById('ty-recap');
             box.innerHTML = '<h2>What you sent us</h2><dl>' +
