@@ -4,7 +4,7 @@ import glob
 from collections import Counter
 from PIL import Image
 
-SRC = "C:/Users/diazc/OneDrive/Desktop/FJDMedia/Websites/inflatabledecorations/Assets/Gallery/Patterns"
+SRC = "G:/FJMedia-System/FJDMedia/Websites/inflatabledecorations/Assets/Gallery/Patterns"
 
 
 def sample(path, k=8):
