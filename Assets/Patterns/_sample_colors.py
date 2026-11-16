@@ -4,7 +4,7 @@ import glob
 from collections import Counter
 from PIL import Image
 
-SRC = "G:/FJMedia-System/FJDMedia/Websites/inflatabledecorations/Assets/Gallery/Patterns"
+SRC = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "Gallery", "Patterns")
 
 
 def sample(path, k=8):

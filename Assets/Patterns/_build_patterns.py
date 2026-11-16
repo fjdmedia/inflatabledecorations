@@ -24,7 +24,7 @@ import random
 from PIL import Image, ImageDraw, ImageFilter, ImageChops
 import numpy as np
 
-OUT = "G:/FJMedia-System/FJDMedia/Websites/inflatabledecorations/Assets/Patterns"
+OUT = os.path.dirname(os.path.abspath(__file__))
 os.makedirs(OUT, exist_ok=True)
 
 # ---- Palette (sampled from reference swatches) ------------------------------
