@@ -1247,6 +1247,9 @@ p { margin: 0 0 1em; }
   gap: 40px;
   align-items: start;
 }
+/* A grid child will not shrink below its widest content by default, so the long
+   email address pushed both cards past the screen at 320 and 360. */
+.contact-grid > * { min-width: 0; }
 .form-card {
   background: #fff;
   border-radius: 32px;
@@ -1312,7 +1315,8 @@ p { margin: 0 0 1em; }
   color: var(--pink-hot);
   box-shadow: 0 4px 10px rgba(255,95,162,0.2);
 }
-.info-row p { margin: 0; font-size: 14.5px; color: var(--plum-soft); }
+.info-row p { margin: 0; font-size: 14.5px; color: var(--plum-soft); min-width: 0; }
+.info-row a { overflow-wrap: anywhere; }
 .info-row p strong { display: block; color: var(--plum); margin-bottom: 2px; }
 .info-row a { color: var(--pink-text); font-weight: 700; }
 /* Secondary contact link sits on its own line so neither line reaches the right
@@ -1885,6 +1889,27 @@ h1 em, h2 em {
     padding: 16px 36px;
     font-size: 16px;
   }
+
+  /* The drawer is full-screen, so it must not cap itself 72px short (the
+     max-height above was written for the older below-the-header drawer) and the
+     page must not show through underneath. dvh tracks the phone's real visible
+     height; vh is the fallback. */
+  .nav-links { max-height: none; height: 100vh; height: 100dvh; }
+
+  /* The logo and the toggle sit ABOVE the open drawer: it paints over the whole
+     header otherwise, and the toggle is the only way to close it. The 80px top
+     padding on the drawer is the room they sit in. */
+  .nav-logo, .nav-toggle { position: relative; z-index: 3; }
+
+  /* While the drawer is open the whole nav outranks the fixed back-to-top button
+     (90) and the sticky CTA bar (95), which would otherwise sit on top of it. */
+  .nav:has(.nav-links.open) { z-index: 100; }
+
+  /* The toggle turns into an X while open, so it reads as the close control. */
+  .nav-toggle line { transform-box: view-box; transform-origin: 12px 12px; transition: transform .25s var(--ease), opacity .2s; }
+  .nav-toggle[aria-expanded="true"] line:nth-child(1) { transform: rotate(45deg) translateY(5px); }
+  .nav-toggle[aria-expanded="true"] line:nth-child(2) { opacity: 0; }
+  .nav-toggle[aria-expanded="true"] line:nth-child(3) { transform: rotate(-45deg) translateY(-5px); }
 }
 
 /* ---------- Bigger touch targets on filter chips for mobile ---------- */

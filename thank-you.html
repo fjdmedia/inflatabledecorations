@@ -307,9 +307,30 @@
   <script>
     (function () {
       var t = document.getElementById('navToggle'), links = document.getElementById('navLinks');
-      if (t && links) t.addEventListener('click', function () {
-        var open = links.classList.toggle('open');
-        t.setAttribute('aria-expanded', open ? 'true' : 'false');
+      var sub = document.querySelector('.nav-sub-toggle'), subMenu = document.getElementById('navServices');
+      // This page does not load script.js, so the drawer and the services list are
+      // wired here, to behave the same as on every other page.
+      var setSub = function (open) { if (sub) sub.setAttribute('aria-expanded', open ? 'true' : 'false'); };
+      var subOpen = function () { return !!sub && sub.getAttribute('aria-expanded') === 'true'; };
+      var closeDrawer = function () { links.classList.remove('open'); t.setAttribute('aria-expanded', 'false'); setSub(false); };
+      if (t && links) {
+        t.addEventListener('click', function () {
+          var open = links.classList.toggle('open');
+          t.setAttribute('aria-expanded', open ? 'true' : 'false');
+          setSub(false);
+        });
+        // A link inside the drawer closes it.
+        Array.prototype.forEach.call(links.querySelectorAll('a'), function (a) { a.addEventListener('click', closeDrawer); });
+      }
+      if (sub && subMenu) {
+        sub.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); setSub(!subOpen()); });
+        document.addEventListener('click', function (e) { if (subOpen() && !e.target.closest('.nav-has-sub')) setSub(false); });
+      }
+      // Escape closes the services list first, then the drawer.
+      document.addEventListener('keydown', function (e) {
+        if (e.key !== 'Escape') return;
+        if (subOpen()) { setSub(false); sub.focus(); return; }
+        if (t && links && links.classList.contains('open')) { closeDrawer(); t.focus(); }
       });
       var yr = document.getElementById('yr'); if (yr) yr.textContent = new Date().getFullYear();
       // ?photos= is how many photos the form actually sent. The lead and step 1 only

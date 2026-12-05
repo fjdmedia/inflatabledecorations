@@ -74,6 +74,16 @@
         navToggle.setAttribute('aria-expanded', 'false');
       });
     });
+    // Escape closes the drawer too, unless the services list inside it is open:
+    // that Escape belongs to the list (handled below), the next one closes the drawer.
+    document.addEventListener('keydown', (e) => {
+      const sub = $('.nav-sub-toggle');
+      if (e.key !== 'Escape' || !navLinks.classList.contains('open')) return;
+      if (sub && sub.getAttribute('aria-expanded') === 'true') return;
+      navLinks.classList.remove('open');
+      navToggle.setAttribute('aria-expanded', 'false');
+      navToggle.focus();
+    });
   }
 
   /* ---------- Services dropdown ----------
